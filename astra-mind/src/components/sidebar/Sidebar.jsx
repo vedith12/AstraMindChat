@@ -1,13 +1,27 @@
 import React from "react";
 import { TEMPLATES } from "../../templates/templates";
+import {
+  MessageSquare,
+  BarChart2,
+  Settings,
+  RotateCcw
+} from "lucide-react";
 
-export default function Sidebar({ onTemplateSelect, onExport, onReset, toggleView, view }) {
+export default function Sidebar({
+  onTemplateSelect,
+  onReset,
+  toggleView,
+  view
+}) {
   return (
     <aside className="sidebar">
-      
-      <div className="brand">AstraMind</div>
 
-      {/* TEMPLATE SECTION */}
+      {/* BRAND */}
+      <div className="brand" style={{ marginBottom: 18 }}>
+        AstraMind
+      </div>
+
+      {/* QUICK TEMPLATES */}
       <div>
         <div className="section-title">Quick Templates</div>
 
@@ -16,7 +30,7 @@ export default function Sidebar({ onTemplateSelect, onExport, onReset, toggleVie
             <button
               key={i}
               className="template-btn"
-              onClick={() => onTemplateSelect(t.text)} // Insert text into textbox
+              onClick={() => onTemplateSelect(t.text)}
             >
               {t.label}
             </button>
@@ -25,44 +39,61 @@ export default function Sidebar({ onTemplateSelect, onExport, onReset, toggleVie
       </div>
 
       {/* FOOTER BUTTONS */}
-      <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 10 }}>
-
-        {/* CHAT BUTTON */}
+      <div
+        style={{
+          marginTop: "auto",
+          display: "flex",
+          flexDirection: "column",
+          gap: 10
+        }}
+      >
+        {/* CHAT */}
         <button
-          className={`btn secondary`}
+          className={`btn secondary ${
+            view === "chat" ? "active-nav-btn" : ""
+          }`}
           onClick={() => toggleView("chat")}
-          style={{ width: "100%" }}
+          style={{ width: "100%", display: "flex", alignItems: "center", gap: 8 }}
         >
-          Chat
+          <MessageSquare size={16} /> Chat
         </button>
 
-        {/* ANALYTICS BUTTON */}
+        {/* ANALYTICS */}
         <button
-          className="btn secondary"
+          className={`btn secondary ${
+            view === "analytics" ? "active-nav-btn" : ""
+          }`}
           onClick={() => toggleView("analytics")}
-          style={{ width: "100%" }}
+          style={{ width: "100%", display: "flex", alignItems: "center", gap: 8 }}
         >
-          Analytics
+          <BarChart2 size={16} /> Analytics
         </button>
 
-        {/* SETTINGS BUTTON (THIS WAS MISSING) */}
+        {/* SETTINGS */}
         <button
-          className="btn secondary"
+          className={`btn secondary ${
+            view === "settings" ? "active-nav-btn" : ""
+          }`}
           onClick={() => toggleView("settings")}
-          style={{ width: "100%" }}
+          style={{ width: "100%", display: "flex", alignItems: "center", gap: 8 }}
         >
-          Settings
+          <Settings size={16} /> Settings
         </button>
 
-        {/* RESET BUTTON */}
+        {/* RESET */}
         <button
           className="btn secondary"
           onClick={onReset}
-          style={{ width: "100%" }}
+          style={{
+            width: "100%",
+            display: "flex",
+            alignItems: "center",
+            gap: 8,
+            color: "var(--red)",
+          }}
         >
-          Reset
+          <RotateCcw size={16} /> Reset
         </button>
-
       </div>
     </aside>
   );

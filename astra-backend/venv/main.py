@@ -1,22 +1,22 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlmodel import SQLModel, Field, Session, create_engine, select
+from sqlalchemy import text
 from typing import Optional
 from pydantic import BaseModel
-from sqlalchemy import text
 import datetime
 import json
 
 # -----------------------------------------------------
-# FASTAPI APP + CORS  (MUST BE FIRST)
+# FASTAPI APP + CORS
 # -----------------------------------------------------
 app = FastAPI()
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],       # allow React localhost
+    allow_origins=["*"],        # allow React frontend
     allow_credentials=True,
-    allow_methods=["*"],       # allows GET/POST/DELETE/PATCH
+    allow_methods=["*"],  
     allow_headers=["*"],
 )
 
@@ -27,8 +27,9 @@ engine = create_engine("sqlite:///astramind.db")
 
 
 # -----------------------------------------------------
-# SQLModel TABLES
+# SQLModel TABLE DEFINITIONS
 # -----------------------------------------------------
+
 class Message(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     role: str
@@ -40,8 +41,16 @@ class Message(SQLModel, table=True):
 class Analytics(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     totalPrompts: int = 0
-    agentUsage: str = "{}"     # stored as JSON string
+    agentUsage: str = "{}"       # stored as JSON string
     modeUsage: str = "{}"
+
+
+class CustomAgent(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    name: str
+    systemPrompt: str
+    color: str
+    icon: str
 
 
 # -----------------------------------------------------
@@ -68,17 +77,23 @@ class AnalyticsPayload(BaseModel):
     modeUsage: dict
 
 
-# -----------------------------------------------------
-# ROUTES
-# -----------------------------------------------------
+class CustomAgentPayload(BaseModel):
+    name: str
+    systemPrompt: str
+    color: str
+    icon: str
 
+
+# -----------------------------------------------------
+# BASE ROUTE
+# -----------------------------------------------------
 @app.get("/")
 def home():
     return {"status": "AstraMind backend OK"}
 
 
 # -----------------------------------------------------
-# SAVE MESSAGE
+# MESSAGE ROUTES
 # -----------------------------------------------------
 @app.post("/api/message")
 def save_message(payload: MessagePayload):
@@ -86,7 +101,7 @@ def save_message(payload: MessagePayload):
         role=payload.role,
         text=payload.text,
         agent=payload.agent,
-        timestamp=str(datetime.datetime.now())
+        timestamp=str(datetime.datetime.now()),
     )
     with Session(engine) as session:
         session.add(msg)
@@ -94,9 +109,6 @@ def save_message(payload: MessagePayload):
     return {"saved": True}
 
 
-# -----------------------------------------------------
-# LOAD CHAT HISTORY
-# -----------------------------------------------------
 @app.get("/api/history")
 def get_history():
     with Session(engine) as session:
@@ -105,7 +117,7 @@ def get_history():
 
 
 # -----------------------------------------------------
-# SAVE ANALYTICS
+# ANALYTICS ROUTES
 # -----------------------------------------------------
 @app.post("/api/analytics")
 def save_analytics(payload: AnalyticsPayload):
@@ -125,12 +137,10 @@ def save_analytics(payload: AnalyticsPayload):
             row.modeUsage = json.dumps(payload.modeUsage)
 
         session.commit()
+
     return {"status": "analytics saved"}
 
 
-# -----------------------------------------------------
-# GET ANALYTICS
-# -----------------------------------------------------
 @app.get("/api/analytics")
 def get_analytics():
     with Session(engine) as session:
@@ -151,12 +161,57 @@ def get_analytics():
 
 
 # -----------------------------------------------------
-# RESET BOTH TABLES
+# RESET ROUTE
 # -----------------------------------------------------
 @app.delete("/api/reset")
 def reset_all():
     with Session(engine) as session:
         session.exec(text("DELETE FROM message"))
         session.exec(text("DELETE FROM analytics"))
+        session.exec(text("DELETE FROM customagent"))
         session.commit()
     return {"status": "reset"}
+
+
+# -----------------------------------------------------
+# CUSTOM AGENTS ROUTES
+# -----------------------------------------------------
+
+# Create a new agent
+@app.post("/api/agents")
+def create_agent(agent: CustomAgentPayload):
+    new_agent = CustomAgent(
+        name=agent.name,
+        systemPrompt=agent.systemPrompt,
+        color=agent.color,
+        icon=agent.icon,
+    )
+    with Session(engine) as session:
+        session.add(new_agent)
+        session.commit()
+        session.refresh(new_agent)
+        return new_agent
+
+
+# Get all agents
+@app.get("/api/agents")
+def get_agents():
+    with Session(engine) as session:
+        return session.exec(select(CustomAgent)).all()
+
+
+# Delete one agent
+@app.delete("/api/agents/{agent_id}")
+def delete_agent(agent_id: int):
+    with Session(engine) as session:
+        agent = session.exec(
+            select(CustomAgent).where(CustomAgent.id == agent_id)
+        ).first()
+
+        if not agent:
+            return {"error": "Agent not found"}
+
+        session.delete(agent)
+        session.commit()
+
+        return {"status": "deleted"}

@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from "react";
 import MessageBubble from "./MessageBubble";
 import InputBox from "./InputBox";
-import { AGENTS } from "../../agents/agents.jsx";
+
+import { BUILT_IN_AGENTS, mergeCustomAgents } from "../../agents/agents";
 import { categorizePrompt } from "../../utils/categorizePrompt";
 import { generateOfflineResponse } from "../../utils/offlineProcessor";
 import { callGeminiAPI } from "../../utils/callGeminiAPI";
@@ -14,8 +15,12 @@ export default function ChatWindow({
   config,
   setConfig,
   templateText,
-  clearTemplate
+  clearTemplate,
+  customAgents
 }) {
+  // Merge built-in + user-made agents
+  const AGENT_MAP = mergeCustomAgents(customAgents);
+
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -36,19 +41,30 @@ export default function ChatWindow({
   // Load Chat History from Backend
   // ----------------------------------------------------
   useEffect(() => {
-    async function loadHistory() {
-      try {
-        const res = await fetch("http://localhost:8000/api/history");
-        const data = await res.json();
-        setMessages(data);
-      } catch (err) {
-        console.log("History Load Error:", err);
-      }
-    }
-    loadHistory();
+    fetch("http://localhost:8000/api/history")
+      .then((res) => res.json())
+      .then((data) => setMessages(data))
+      .catch((err) => console.log("History Load Error:", err));
   }, []);
 
   const pushMessage = (m) => setMessages((prev) => [...prev, m]);
+
+  // ----------------------------------------------------
+  // DETERMINE SELECTED AGENT
+  // ----------------------------------------------------
+  const getSelectedAgent = (text) => {
+    // If user selected an agent manually (dropdown)
+    if (config.selectedAgentId) {
+      const match = Object.values(AGENT_MAP).find(
+        (a) => a.id === config.selectedAgentId
+      );
+      if (match) return match;
+    }
+
+    // Otherwise auto-detect using categorizePrompt
+    const autoKey = categorizePrompt(text);
+    return AGENT_MAP[autoKey?.toUpperCase()] || AGENT_MAP["GENERAL"];
+  };
 
   // ----------------------------------------------------
   // SEND MESSAGE
@@ -56,22 +72,19 @@ export default function ChatWindow({
   const sendMessage = async () => {
     if (!input.trim()) return;
 
+    const userText = input;
     const userMsg = {
       id: Date.now(),
       role: "user",
-      text: input,
+      text: userText,
       timestamp: new Date().toISOString(),
     };
 
     pushMessage(userMsg);
-
-    // Save input before clearing
-    const sentText = input;
     setInput("");
     setIsLoading(true);
 
-    const agentKey = categorizePrompt(sentText);
-    const selectedAgent = AGENTS[agentKey?.toUpperCase()] || AGENTS.GENERAL;
+    const selectedAgent = getSelectedAgent(userText);
 
     // Save user message to DB
     await fetch("http://localhost:8000/api/message", {
@@ -79,18 +92,19 @@ export default function ChatWindow({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         role: "user",
-        text: sentText,
+        text: userText,
         agent: selectedAgent.name,
       }),
     });
 
-    // ANALYTICS UPDATE
+    // Update analytics
     const updatedAnalytics = {
       ...analytics,
       totalPrompts: analytics.totalPrompts + 1,
       agentUsage: {
         ...analytics.agentUsage,
-        [selectedAgent.id]: (analytics.agentUsage[selectedAgent.id] || 0) + 1,
+        [selectedAgent.id]:
+          (analytics.agentUsage[selectedAgent.id] || 0) + 1,
       },
       modeUsage: {
         ...analytics.modeUsage,
@@ -111,13 +125,13 @@ export default function ChatWindow({
       let responseText = "";
 
       if (config.mode === "Offline") {
-        responseText = generateOfflineResponse(sentText, agentKey);
+        responseText = generateOfflineResponse(userText, selectedAgent.id);
       } else {
         if (!apiKey) {
           responseText = "⚠️ API Key missing.";
         } else {
           responseText = await callGeminiAPI(
-            sentText,
+            userText,
             selectedAgent,
             config,
             apiKey
@@ -157,13 +171,13 @@ export default function ChatWindow({
   };
 
   // ----------------------------------------------------
-  // PROMPT GENERATOR
+  // PROMPT GENERATOR (uses its own agent)
   // ----------------------------------------------------
   const handleGeneratePrompt = async () => {
     if (!input.trim()) return;
 
     setIsLoading(true);
-    const selectedAgent = AGENTS.PROMPT;
+    const selectedAgent = AGENT_MAP["PROMPT"];
 
     try {
       let generated = "";
@@ -171,17 +185,11 @@ export default function ChatWindow({
       if (config.mode === "Offline") {
         generated = generateOfflineResponse(input, "prompt");
       } else if (!apiKey) {
-        generated = "⚠️ Add API key or switch to Offline Mode.";
+        generated = "⚠️ Add API key.";
       } else {
-        generated = await callGeminiAPI(
-          input,
-          selectedAgent,
-          config,
-          apiKey
-        );
+        generated = await callGeminiAPI(input, selectedAgent, config, apiKey);
       }
 
-      // Show generated prompt as AI message
       pushMessage({
         id: Date.now() + 3,
         role: "ai",
@@ -220,8 +228,8 @@ export default function ChatWindow({
       });
     } catch (e) {
       pushMessage({
-        role: "system",
         id: Date.now() + 4,
+        role: "system",
         text: "Prompt generation error: " + e.message,
       });
     } finally {
@@ -244,8 +252,9 @@ export default function ChatWindow({
         onSend={sendMessage}
         onGenerate={handleGeneratePrompt}
         isLoading={isLoading}
-        setConfig={setConfig}
         config={config}
+        setConfig={setConfig}
+        AGENT_MAP={AGENT_MAP}
       />
     </div>
   );

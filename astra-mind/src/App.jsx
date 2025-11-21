@@ -4,6 +4,7 @@ import Header from "./components/header/Header";
 import ChatWindow from "./components/chat/ChatWindow";
 import AnalyticsView from "./components/analytics/AnalyticsView";
 import Settings from "./components/settings/Settings";
+
 import useLocalStorage from "./hooks/useLocalStorage";
 import { exportMessages } from "./utils/exportUtils";
 
@@ -13,6 +14,7 @@ export default function App() {
   const [darkMode, setDarkMode] = useLocalStorage("astra_dark", true);
   const [apiKey, setApiKey] = useLocalStorage("astra_api_key", "");
 
+  // Analytics
   const [analytics, setAnalytics] = useLocalStorage("astra_analytics", {
     totalPrompts: 0,
     agentUsage: {
@@ -26,15 +28,33 @@ export default function App() {
     modeUsage: { Online: 0, Offline: 0 },
   });
 
-  // Global Chat Config (Tone, Style, Mode)
+  // Global Chat Config (Tone, Style, Mode, Selected Agent)
   const [config, setConfig] = useState({
     tone: "Friendly",
     style: "Medium",
     mode: "Online",
+    selectedAgentId: "" // <-- IMPORTANT FOR MANUAL AGENT PICKING
   });
 
   // Template text buffer
   const [templateText, setTemplateText] = useState("");
+
+  // Custom agents from backend
+  const [customAgents, setCustomAgents] = useState([]);
+
+  // Load Custom Agents From Backend
+  useEffect(() => {
+    async function loadAgents() {
+      try {
+        const res = await fetch("http://localhost:8000/api/agents");
+        const data = await res.json();
+        setCustomAgents(data);
+      } catch (err) {
+        console.log("Custom Agent Load Error:", err);
+      }
+    }
+    loadAgents();
+  }, []);
 
   // Dark Mode Toggle
   useEffect(() => {
@@ -78,6 +98,8 @@ export default function App() {
         />
 
         <main className="content-area">
+
+          {/* CHAT VIEW */}
           {view === "chat" && (
             <ChatWindow
               apiKey={apiKey}
@@ -87,17 +109,22 @@ export default function App() {
               setConfig={setConfig}
               templateText={templateText}
               clearTemplate={() => setTemplateText("")}
+              customAgents={customAgents}   // <-- IMPORTANT
             />
           )}
 
+          {/* ANALYTICS VIEW */}
           {view === "analytics" && <AnalyticsView analytics={analytics} />}
 
+          {/* SETTINGS VIEW */}
           {view === "settings" && (
             <Settings
               config={config}
               setConfig={setConfig}
               apiKey={apiKey}
               setApiKey={setApiKey}
+              customAgents={customAgents}
+              setCustomAgents={setCustomAgents}
             />
           )}
         </main>
