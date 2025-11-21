@@ -1,81 +1,124 @@
-import React, { useEffect } from "react";
+import React from "react";
+import { BarChart3, Star, Activity } from "lucide-react";
 
-export default function AnalyticsView({ analytics, setAnalytics }) {
-
-  useEffect(() => {
-    async function loadAnalytics() {
-      try {
-        const res = await fetch("http://localhost:8000/api/analytics");
-        const data = await res.json();
-        if (data) setAnalytics(data);
-      } catch (err) {
-        console.log("Analytics Load Error:", err);
-      }
-    }
-    loadAnalytics();
-  }, []);
-
+export default function AnalyticsView({ analytics }) {
   const topAgent = Object.keys(analytics.agentUsage || {}).reduce(
     (a, b) => (analytics.agentUsage[a] > analytics.agentUsage[b] ? a : b),
     "general"
   );
 
-  return (
-    <div style={{ padding: 28 }}>
-      <h2 style={{ fontSize: 22, marginBottom: 12 }}>Dashboard</h2>
+  const total = analytics.totalPrompts || 0;
 
-      <div style={{ display: "flex", gap: 12, marginBottom: 18 }}>
-        <div
-          style={{
-            padding: 16,
-            background: "var(--panel)",
-            borderRadius: 12,
-            minWidth: 160,
-          }}
-        >
-          <div style={{ fontSize: 12, color: "var(--muted)" }}>
-            Total Prompts
+  const agents = analytics.agentUsage || {};
+
+  // max for bar chart scale
+  const maxVal = Math.max(...Object.values(agents), 1);
+
+  return (
+    <div style={{ padding: 32, maxWidth: 900, margin: "0 auto", textAlign: "center" }}>
+      <h2
+        style={{
+          fontSize: 26,
+          fontWeight: 700,
+          marginBottom: 24,
+          color: "var(--accent)",
+        }}
+      >
+          Analytics Dashboard
+      </h2>
+
+      {/* CARDS ROW */}
+      <div
+        style={{
+          display: "flex",
+          gap: 16,
+          marginBottom: 24,
+          flexWrap: "wrap",
+        }}
+      >
+        {/* Total Prompts */}
+        <div className="card-analytic">
+          <div className="card-icon">
+            <BarChart3 size={22} />
           </div>
-          <div style={{ fontSize: 20, fontWeight: 700 }}>
-            {analytics.totalPrompts}
+          <div className="card-label">Total Prompts</div>
+          <div className="card-value">{total}</div>
+        </div>
+
+        {/* Top Agent */}
+        <div className="card-analytic">
+          <div className="card-icon">
+            <Star size={22} />
+          </div>
+          <div className="card-label">Top Agent</div>
+          <div className="card-value" style={{ textTransform: "capitalize" }}>
+            {topAgent}
           </div>
         </div>
 
-        <div
-          style={{
-            padding: 16,
-            background: "var(--panel)",
-            borderRadius: 12,
-            minWidth: 160,
-          }}
-        >
-          <div style={{ fontSize: 12, color: "var(--muted)" }}>Top Agent</div>
-          <div style={{ fontSize: 20, fontWeight: 700 }}>{topAgent}</div>
+        {/* Online Mode Usage */}
+        <div className="card-analytic">
+          <div className="card-icon">
+            <Activity size={22} />
+          </div>
+          <div className="card-label">Online Usage</div>
+          <div className="card-value">
+            {analytics.modeUsage?.Online || 0}
+          </div>
         </div>
       </div>
 
+      {/* AGENT DISTRIBUTION SECTION */}
       <div
         style={{
           background: "var(--panel)",
-          padding: 16,
-          borderRadius: 12,
+          padding: 22,
+          borderRadius: 14,
+          boxShadow: "0 4px 12px rgba(0,0,0,0.06)",
         }}
       >
-        <h3 style={{ marginBottom: 8 }}>Agent Usage</h3>
+        <h3 style={{ marginBottom: 12, fontSize: 18, fontWeight: 600 }}>
+          Agent Usage Distribution
+        </h3>
 
-        {Object.entries(analytics.agentUsage || {}).map(([k, v]) => (
-          <div
-            key={k}
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              marginBottom: 6,
-            }}
-          >
-            <div style={{ textTransform: "capitalize" }}>{k}</div>
-            <div>{v}</div>
-          </div>
-        ))}
+        {Object.entries(agents).map(([key, val]) => {
+          const percentage = (val / maxVal) * 100;
+
+          return (
+            <div key={key} style={{ marginBottom: 12 }}>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  fontSize: 14,
+                  marginBottom: 4,
+                }}
+              >
+                <span style={{ textTransform: "capitalize" }}>{key}</span>
+                <span>{val}</span>
+              </div>
+
+              <div
+                style={{
+                  height: 10,
+                  background: "rgba(0,0,0,0.1)",
+                  borderRadius: 6,
+                  overflow: "hidden",
+                }}
+              >
+                <div
+                  style={{
+                    width: `${percentage}%`,
+                    background: "var(--accent)",
+                    height: "100%",
+                    borderRadius: 6,
+                    transition: "width 0.4s ease",
+                  }}
+                />
+              </div>
+            </div>
+          );
+        })}
       </div>
     </div>
   );
