@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 
 // -------------------------------------------------------
-// BUILT-IN AGENTS (base agents shipped with the app)
+// BUILT-IN AGENTS 
 // -------------------------------------------------------
 export const BUILT_IN_AGENTS = {
   GENERAL: {
@@ -66,7 +66,6 @@ export const BUILT_IN_AGENTS = {
   }
 };
 
-// Backward compatibility (optional)
 export const AGENTS = BUILT_IN_AGENTS;
 
 // -------------------------------------------------------
