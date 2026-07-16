@@ -13,6 +13,7 @@ export default function App() {
   const [view, setView] = useState("chat"); // chat | analytics | settings
   const [darkMode, setDarkMode] = useLocalStorage("astra_dark", true);
   const [apiKey, setApiKey] = useLocalStorage("astra_api_key", "");
+  const [groqApiKey, setGroqApiKey] = useLocalStorage("astra_groq_api_key", "");
 
   // Analytics
   const [analytics, setAnalytics] = useLocalStorage("astra_analytics", {
@@ -26,13 +27,15 @@ export default function App() {
       prompt: 0,
     },
     modeUsage: { Online: 0, Offline: 0 },
+    providerUsage: { Gemini: 0, Groq: 0 },
   });
 
-  // Global Chat Config (Tone, Style, Mode, Selected Agent)
+  // Global Chat Config (Tone, Style, Mode, Selected Agent, LLM Provider)
   const [config, setConfig] = useState({
     tone: "Friendly",
     style: "Medium",
     mode: "Online",
+    provider: "Gemini", // Gemini or Groq
     selectedAgentId: "" // <-- IMPORTANT FOR MANUAL AGENT PICKING
   });
 
@@ -72,6 +75,7 @@ export default function App() {
     // Clear frontend data
     localStorage.removeItem("astra_analytics");
     localStorage.removeItem("astra_api_key");
+    localStorage.removeItem("astra_groq_api_key");
 
     window.location.reload();
   };
@@ -103,6 +107,7 @@ export default function App() {
           {view === "chat" && (
             <ChatWindow
               apiKey={apiKey}
+              groqApiKey={groqApiKey}
               analytics={analytics}
               setAnalytics={setAnalytics}
               config={config}
@@ -123,6 +128,8 @@ export default function App() {
               setConfig={setConfig}
               apiKey={apiKey}
               setApiKey={setApiKey}
+              groqApiKey={groqApiKey}
+              setGroqApiKey={setGroqApiKey}
               customAgents={customAgents}
               setCustomAgents={setCustomAgents}
             />

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 
-export default function Settings({ config, setConfig, apiKey, setApiKey }) {
+export default function Settings({ config, setConfig, apiKey, setApiKey, groqApiKey, setGroqApiKey }) {
   const [newAgent, setNewAgent] = useState({
     name: "",
     systemPrompt: "",
@@ -124,13 +124,35 @@ export default function Settings({ config, setConfig, apiKey, setApiKey }) {
         </select>
       </div>
 
-      {/* ---------------- API KEY ---------------- */}
+      {/* ---------------- PROVIDER ---------------- */}
+      <div className="settings-card">
+        <label className="settings-label">LLM Provider</label>
+        <select
+          value={config.provider || "Gemini"}
+          onChange={(e) => setConfig({ ...config, provider: e.target.value })}
+          className="settings-input"
+        >
+          <option value="Gemini">Gemini (Default)</option>
+          <option value="Groq">Groq (Llama 3)</option>
+        </select>
+      </div>
+
+      {/* ---------------- API KEYS ---------------- */}
       <div className="settings-card">
         <label className="settings-label">Gemini API Key</label>
         <input
           value={apiKey}
           onChange={(e) => setApiKey(e.target.value)}
-          placeholder="Enter API Key"
+          placeholder="Enter Gemini API Key"
+          className="settings-input"
+          style={{ marginBottom: "1rem" }}
+        />
+        
+        <label className="settings-label">Groq API Key (Fast Prompt Reviewer)</label>
+        <input
+          value={groqApiKey}
+          onChange={(e) => setGroqApiKey(e.target.value)}
+          placeholder="Enter Groq API Key"
           className="settings-input"
         />
       </div>

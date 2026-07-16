@@ -1,4 +1,5 @@
 import React from "react";
+import PromptReviewerPanel from "./PromptReviewerPanel";
 
 export default function InputBox({
   input,
@@ -8,7 +9,8 @@ export default function InputBox({
   isLoading,
   setConfig,
   config,
-  AGENT_MAP
+  AGENT_MAP,
+  groqApiKey
 }) {
 
   return (
@@ -87,6 +89,13 @@ export default function InputBox({
           Send
         </button>
       </div>
+
+      {/* ---------------------- Prompt Reviewer Side Panel ---------------------- */}
+      <PromptReviewerPanel
+        draftPrompt={input}
+        setDraftPrompt={setInput}
+        groqApiKey={groqApiKey}
+      />
     </div>
   );
 }

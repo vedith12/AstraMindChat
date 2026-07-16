@@ -5,7 +5,7 @@ import InputBox from "./InputBox";
 import { BUILT_IN_AGENTS, mergeCustomAgents } from "../../agents/agents";
 import { categorizePrompt } from "../../utils/categorizePrompt";
 import { generateOfflineResponse } from "../../utils/offlineProcessor";
-import { callGeminiAPI } from "../../utils/callGeminiAPI";
+import { callLLMAPI } from "../../utils/llmService";
 import useScrollToBottom from "../../hooks/useScrollToBottom";
 
 export default function ChatWindow({
@@ -16,7 +16,8 @@ export default function ChatWindow({
   setConfig,
   templateText,
   clearTemplate,
-  customAgents
+  customAgents,
+  groqApiKey
 }) {
   // Merge built-in + user-made agents
   const AGENT_MAP = mergeCustomAgents(customAgents);
@@ -110,6 +111,10 @@ export default function ChatWindow({
         ...analytics.modeUsage,
         [config.mode]: analytics.modeUsage[config.mode] + 1,
       },
+      providerUsage: {
+        ...analytics.providerUsage,
+        [config.provider || "Gemini"]: (analytics.providerUsage?.[config.provider || "Gemini"] || 0) + 1,
+      },
     };
 
     setAnalytics(updatedAnalytics);
@@ -127,16 +132,12 @@ export default function ChatWindow({
       if (config.mode === "Offline") {
         responseText = generateOfflineResponse(userText, selectedAgent.id);
       } else {
-        if (!apiKey) {
-          responseText = "⚠️ API Key missing.";
-        } else {
-          responseText = await callGeminiAPI(
-            userText,
-            selectedAgent,
-            config,
-            apiKey
-          );
-        }
+        responseText = await callLLMAPI(
+          userText,
+          selectedAgent,
+          config,
+          { apiKey, groqApiKey }
+        );
       }
 
       const aiMsg = {
@@ -184,10 +185,8 @@ export default function ChatWindow({
 
       if (config.mode === "Offline") {
         generated = generateOfflineResponse(input, "prompt");
-      } else if (!apiKey) {
-        generated = "⚠️ Add API key.";
       } else {
-        generated = await callGeminiAPI(input, selectedAgent, config, apiKey);
+        generated = await callLLMAPI(input, selectedAgent, config, { apiKey, groqApiKey });
       }
 
       pushMessage({
@@ -255,6 +254,7 @@ export default function ChatWindow({
         config={config}
         setConfig={setConfig}
         AGENT_MAP={AGENT_MAP}
+        groqApiKey={groqApiKey}
       />
     </div>
   );

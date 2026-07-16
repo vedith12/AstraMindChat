@@ -43,6 +43,7 @@ class Analytics(SQLModel, table=True):
     totalPrompts: int = 0
     agentUsage: str = "{}"       # stored as JSON string
     modeUsage: str = "{}"
+    providerUsage: str = "{}"
 
 
 class CustomAgent(SQLModel, table=True):
@@ -75,6 +76,7 @@ class AnalyticsPayload(BaseModel):
     totalPrompts: int
     agentUsage: dict
     modeUsage: dict
+    providerUsage: dict
 
 
 class CustomAgentPayload(BaseModel):
@@ -129,12 +131,14 @@ def save_analytics(payload: AnalyticsPayload):
                 totalPrompts=payload.totalPrompts,
                 agentUsage=json.dumps(payload.agentUsage),
                 modeUsage=json.dumps(payload.modeUsage),
+                providerUsage=json.dumps(payload.providerUsage),
             )
             session.add(row)
         else:
             row.totalPrompts = payload.totalPrompts
             row.agentUsage = json.dumps(payload.agentUsage)
             row.modeUsage = json.dumps(payload.modeUsage)
+            row.providerUsage = json.dumps(payload.providerUsage)
 
         session.commit()
 
@@ -150,13 +154,15 @@ def get_analytics():
             return {
                 "totalPrompts": 0,
                 "agentUsage": {},
-                "modeUsage": {}
+                "modeUsage": {},
+                "providerUsage": {}
             }
 
         return {
             "totalPrompts": row.totalPrompts,
             "agentUsage": json.loads(row.agentUsage),
             "modeUsage": json.loads(row.modeUsage),
+            "providerUsage": json.loads(row.providerUsage) if row.providerUsage else {},
         }
 
 

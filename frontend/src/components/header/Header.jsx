@@ -54,37 +54,7 @@ export default function Header({
       {/* ---------------------------------------- */}
       <div className="right" style={{ display: "flex", alignItems: "center", gap: 10 }}>
 
-        {/* API Key Field */}
-        <div style={{ position: "relative" }}>
-          <input
-            type={showKey ? "text" : "password"}
-            placeholder="Gemini API Key"
-            value={apiKey}
-            onChange={(e) => setApiKey(e.target.value)}
-            style={{
-              padding: "8px 36px 8px 10px",
-              borderRadius: 8,
-              border: "1px solid rgba(0,0,0,0.06)",
-              width: 220,
-            }}
-          />
-
-          {/* Show/Hide Key Toggle */}
-          <span
-            onClick={() => setShowKey(!showKey)}
-            style={{
-              position: "absolute",
-              right: 10,
-              top: "50%",
-              transform: "translateY(-50%)",
-              fontSize: 12,
-              opacity: 0.7,
-              cursor: "pointer"
-            }}
-          >
-            {showKey ? "Hide" : "Show"}
-          </span>
-        </div>
+        {/* API Key removed from header - managed in settings */}
 
         {/* Theme Toggle */}
         <button
